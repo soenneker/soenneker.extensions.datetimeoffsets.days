@@ -244,14 +244,10 @@ public static class DateTimeOffsetsDayExtension
         if (tz is null)
             throw new ArgumentNullException(nameof(tz));
 
-        // Normalize to UTC DateTime once (no extra DateTimeOffset conversions)
         DateTime utc = utcInstant.UtcDateTime;
+        if (ReferenceEquals(tz, TimeZoneInfo.Utc))
+            return new DateTimeOffset(utc.Date.AddDays(dayOffset));
 
-        if (utc.Kind != DateTimeKind.Utc)
-            utc = utcInstant.ToUniversalTime()
-                            .UtcDateTime;
-
-        // Convert instant to local to get the correct local calendar date
         DateTime local = TimeZoneInfo.ConvertTimeFromUtc(utc, tz);
 
         // Construct local midnight (wall time)
