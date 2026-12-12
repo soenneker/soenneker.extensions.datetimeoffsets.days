@@ -7,11 +7,7 @@ namespace Soenneker.Extensions.DateTimeOffsets.Days.Tests;
 
 public sealed class DateTimeOffsetsDayExtensionTests : UnitTest
 {
-    private static TimeZoneInfo GetEasternTimeZone()
-    {
-        try { return TimeZoneInfo.FindSystemTimeZoneById("America/New_York"); }
-        catch { return TimeZoneInfo.FindSystemTimeZoneById("Eastern Standard Time"); }
-    }
+    private static TimeZoneInfo GetEasternTimeZone() => TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
 
     #region Non-timezone day boundaries – weird scenarios
 
