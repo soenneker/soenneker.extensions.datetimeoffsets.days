@@ -246,7 +246,7 @@ public static class DateTimeOffsetsDayExtension
 
         DateTime utc = utcInstant.UtcDateTime;
         if (ReferenceEquals(tz, TimeZoneInfo.Utc))
-            return new DateTimeOffset(utc.Date.AddDays(dayOffset));
+            return new DateTimeOffset(utc.Date.AddTicks(dayOffset * TimeSpan.TicksPerDay));
 
         DateTime local = TimeZoneInfo.ConvertTimeFromUtc(utc, tz);
 
