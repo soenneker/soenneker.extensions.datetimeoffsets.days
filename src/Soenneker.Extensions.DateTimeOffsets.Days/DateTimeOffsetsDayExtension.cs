@@ -285,17 +285,26 @@ public static class DateTimeOffsetsDayExtension
     [Pure]
     private static DateTime ConvertLocalToUtcRobust(DateTime localUnspecified, TimeZoneInfo tz)
     {
-        if (ReferenceEquals(_lastBoundary.Zone, tz) && _lastBoundary.Local == localUnspecified)
-            return _lastBoundary.Utc;
+        ref var cache = ref _lastBoundary;
+        bool sameZone = ReferenceEquals(cache.Zone, tz);
+        if (sameZone)
+        {
+            if (cache.Local == localUnspecified)
+                return cache.Utc;
+            if (cache.PreviousLocal == localUnspecified)
+                return cache.PreviousUtc;
+        }
 
         DateTime resolved = ResolveUncached(localUnspecified, tz);
-        _lastBoundary = (tz, localUnspecified, resolved);
+        cache = sameZone
+            ? (tz, localUnspecified, resolved, cache.Local, cache.Utc)
+            : (tz, localUnspecified, resolved, localUnspecified, resolved);
         return resolved;
     }
 
-    // Only the most recent successful conversion is retained on each thread.
+    // Keep both ends of a range on this thread. Changing zones replaces both entries.
     [System.ThreadStatic]
-    private static (TimeZoneInfo? Zone, DateTime Local, DateTime Utc) _lastBoundary;
+    private static (TimeZoneInfo? Zone, DateTime Local, DateTime Utc, DateTime PreviousLocal, DateTime PreviousUtc) _lastBoundary;
 
     private static DateTime ResolveUncached(DateTime localUnspecified, TimeZoneInfo tz)
     {
