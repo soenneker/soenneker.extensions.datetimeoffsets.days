@@ -2,6 +2,7 @@
 using System.Diagnostics.Contracts;
 using System.Runtime.CompilerServices;
 using Soenneker.Enums.DayOfWeek;
+using Soenneker.Extensions.TimeZoneInfos;
 
 namespace Soenneker.Extensions.DateTimeOffsets.Days;
 
@@ -288,7 +289,7 @@ public static class DateTimeOffsetsDayExtension
         if (ReferenceEquals(_lastBoundary.Zone, tz) && _lastBoundary.Local == localUnspecified)
             return _lastBoundary.Utc;
 
-        DateTime resolved = ResolveUncached(localUnspecified, tz);
+        DateTime resolved = tz.ResolveLocalBoundaryToUtc(localUnspecified);
         _lastBoundary = (tz, localUnspecified, resolved);
         return resolved;
     }
@@ -296,22 +297,6 @@ public static class DateTimeOffsetsDayExtension
     // Only the most recent successful conversion is retained on each thread.
     [System.ThreadStatic]
     private static (TimeZoneInfo? Zone, DateTime Local, DateTime Utc) _lastBoundary;
-
-    private static DateTime ResolveUncached(DateTime localUnspecified, TimeZoneInfo tz)
-    {
-        while (tz.IsInvalidTime(localUnspecified))
-            localUnspecified = localUnspecified.AddMinutes(1);
-
-        // Handle ambiguous time (fold): choose earlier UTC instant (local - larger offset)
-        if (tz.IsAmbiguousTime(localUnspecified))
-        {
-            TimeSpan[] offsets = tz.GetAmbiguousTimeOffsets(localUnspecified);
-            TimeSpan chosen = offsets[0] >= offsets[1] ? offsets[0] : offsets[1];
-            return DateTime.SpecifyKind(localUnspecified - chosen, DateTimeKind.Utc);
-        }
-
-        return TimeZoneInfo.ConvertTimeToUtc(localUnspecified, tz);
-    }
 
     /// <summary>
     /// Converts <paramref name="dateTimeOffset"/>'s <see cref="System.DayOfWeek"/> into a <see cref="DayOfWeekType"/>.
